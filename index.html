@@ -1,0 +1,102 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>堺雅人 出演作ガチャ</title>
+<style>
+body {
+  font-family: sans-serif;
+  text-align: center;
+  padding: 60px 20px;
+  background: #f5f5f5;
+}
+h1 { font-size: 24px; }
+p { color: #555; }
+</style>
+</head>
+<body>
+
+<h1>堺雅人 出演作ガチャ</h1>
+<p id="status">出演作品を抽選しています...</p>
+
+<script>
+(async () => {
+  const api = "https://ja.wikipedia.org/w/api.php";
+
+  try {
+    const params = new URLSearchParams({
+      action: "parse",
+      page: "堺雅人",
+      prop: "text",
+      format: "json",
+      origin: "*"
+    });
+
+    const response = await fetch(api + "?" + params);
+    const data = await response.json();
+
+    const doc = new DOMParser().parseFromString(
+      data.parse.text["*"], "text/html"
+    );
+
+    const heading = [...doc.querySelectorAll("h2")]
+      .find(h => h.textContent.includes("出演"));
+
+    if (!heading) throw new Error("出演欄が見つかりません");
+
+    const section = heading.closest(".mw-heading") || heading;
+    const candidates = [];
+    let node = section.nextElementSibling;
+
+    while (node) {
+      if (
+        node.matches(".mw-heading") &&
+        node.querySelector("h2")
+      ) break;
+
+      if (node.matches("ul, ol, table")) {
+        const items = node.matches("table")
+          ? [...node.querySelectorAll("tr")]
+          : [...node.querySelectorAll(":scope > li")];
+
+        for (const item of items) {
+          const a = [...item.querySelectorAll('a[href^="/wiki/"]')]
+            .find(a => {
+              const title = decodeURIComponent(
+                a.getAttribute("href").split("/wiki/")[1]
+              ).split("#")[0];
+
+              return title &&
+                !title.includes(":") &&
+                a.textContent.trim();
+            });
+
+          if (a) candidates.push(a.href);
+        }
+      }
+
+      node = node.nextElementSibling;
+    }
+
+    const unique = [...new Set(candidates)];
+
+    if (!unique.length) {
+      throw new Error("出演作品が見つかりません");
+    }
+
+    const selected =
+      unique[Math.floor(Math.random() * unique.length)];
+
+    location.replace(selected);
+
+  } catch (error) {
+    document.getElementById("status").textContent =
+      "抽選に失敗しました。もう一度アクセスしてください。";
+  }
+})();
+</script>
+
+</body>
+</html>
