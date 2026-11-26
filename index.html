@@ -73,7 +73,9 @@ p { color: #555; }
                 a.textContent.trim();
             });
 
-          if (a) candidates.push(a.href);
+          if (a) candidates.push(
+  new URL(a.getAttribute("href"), "https://ja.wikipedia.org").href
+);
         }
       }
 
